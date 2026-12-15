@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16212B">
+<title>Match Availability</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --crease:#F6F7F4; --card:#FFFFFF; --ink:#16212B; --muted:#5E6B75; --line:#DCE1DC;
+  --in:#1E6B3C; --out:#B3261E; --wait:#A9B2B8; --wait-bg:#ECEFEC;
+  --display:'Archivo','Arial Narrow',Arial,sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--crease);color:var(--ink);font:16px/1.45 var(--body);
+  padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.wrap{max-width:480px;margin:0 auto;padding:0 16px}
+
+.top{background:var(--ink);color:#fff;padding:max(14px,env(safe-area-inset-top)) 0 0}
+.top .wrap{display:flex;align-items:center;justify-content:space-between}
+.brand{font:700 15px/1 var(--display);letter-spacing:.02em;color:#B9C8D3}
+.link{background:none;border:0;color:#B9C8D3;font:500 14px var(--body);padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fixture{padding:6px 0 22px}
+.vs{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font:900 clamp(30px,9.5vw,44px)/1.08 var(--display);margin:0 0 12px;overflow-wrap:anywhere}
+.vs .vsmark{font:800 .42em/1 var(--display);color:#8FD6A8;background:rgba(255,255,255,.12);border-radius:20px;padding:.4em .75em;align-self:center}
+.when{margin:0;color:#D7E0E6;font-size:16px}
+.when strong{color:#fff;font-weight:600;display:block}
+
+.board{margin-top:-1px;background:var(--card);border-bottom:1px solid var(--line);padding:16px 0 18px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--wait-bg);gap:2px}
+.bar i{display:block;height:100%;transition:flex-grow .35s ease;min-width:0}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.tally b{display:block;font:900 34px/1 var(--display)}
+.tally span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.need{margin:14px 0 0;font-size:15px;font-weight:600}
+
+h2{font:800 20px/1.2 var(--display);margin:0 0 12px}
+h3.sub{font:800 17px/1.2 var(--display);margin:0 0 12px}
+section{margin-top:26px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+select,input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],textarea{
+  width:100%;font:16px var(--body);color:var(--ink);background:var(--crease);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:52px}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 22px,calc(100% - 14px) 22px;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+textarea{min-height:200px;resize:vertical}
+:focus-visible{outline:3px solid #3B82F6;outline-offset:2px}
+
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
+.choice{min-height:84px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);
+  font:800 19px/1.15 var(--display);cursor:pointer;padding:10px;transition:transform .08s,background .15s,border-color .15s}
+.choice:active{transform:scale(.97)}
+.choice[data-s=in][aria-pressed=true]{background:var(--in);border-color:var(--in);color:#fff}
+.choice[data-s=out][aria-pressed=true]{background:var(--out);border-color:var(--out);color:#fff}
+.choice[disabled]{opacity:.45}
+.hint{margin:12px 0 0;font-size:14px;color:var(--muted);min-height:20px}
+.newname{margin-top:12px}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.btn{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px/1.2 var(--body);padding:8px 12px;cursor:pointer}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.btn.wide{grid-column:1/-1}
+.btn.primary{background:#1FA855;border-color:#1FA855;color:#fff;font-size:17px;min-height:58px}
+.btn.danger{color:var(--out);border-color:var(--out)}
+.group{margin-bottom:18px}
+.group h3{display:flex;align-items:center;gap:8px;font:800 16px var(--display);margin:0 0 8px}
+.dot{width:12px;height:12px;border-radius:50%}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
+.row .nm{font-weight:600}
+.row.me{border-color:var(--ink);border-width:2px}
+.row select{width:auto;min-height:40px;padding:6px 30px 6px 10px;font-size:14px;background-position:calc(100% - 16px) 16px,calc(100% - 10px) 16px}
+.empty{color:var(--muted);font-size:14px;margin:0 0 6px}
+
+.mcard{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
+.mcard b{display:block;font:800 19px/1.2 var(--display);margin-bottom:4px}
+.mcard span{display:block;font-size:14px;color:var(--muted)}
+
+.field{margin-bottom:12px}
+.stack{display:grid;gap:10px;margin-top:6px}
+.linkrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}
+.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
+footer{padding:28px 16px 0;max-width:480px;margin:0 auto;color:var(--muted);font-size:13px}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;width:max-content;max-width:90vw;z-index:9;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand" id="teamName"></div>
+    <button class="link" id="adminToggle" type="button">Admin</button>
+  </div>
+  <div class="wrap fixture" aria-live="polite">
+    <h1 class="vs" id="fxTitle"></h1>
+    <p class="when" id="fxWhen"></p>
+  </div>
+</header>
+
+<div class="board" id="board">
+  <div class="wrap">
+    <div class="bar" id="bar" role="img" aria-label="Response breakdown"></div>
+    <div class="tally" id="tally"></div>
+    <p class="need" id="need"></p>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="picker" hidden>
+    <h2>Matches</h2>
+    <div id="matchList"></div>
+  </section>
+
+  <section id="secVote">
+    <h2>Are you available?</h2>
+    <div class="panel">
+      <label for="me">Your name</label>
+      <select id="me"></select>
+      <div class="newname" id="newNameBox" hidden>
+        <label for="newName">Type your name</label>
+        <input type="text" id="newName" maxlength="30" autocomplete="name" placeholder="Full name">
+      </div>
+      <div class="choices" role="group" aria-label="Availability">
+        <button class="choice" data-s="in" aria-pressed="false" type="button">Available</button>
+        <button class="choice" data-s="out" aria-pressed="false" type="button">Not available</button>
+      </div>
+      <p class="hint" id="myHint"></p>
+    </div>
+  </section>
+
+  <section id="secSquad">
+    <h2>Squad</h2>
+    <div class="actions">
+      <button class="btn primary wide" id="shareImg" type="button">Share image on WhatsApp</button>
+      <button class="btn" id="dlImg" type="button">Download image</button>
+      <button class="btn" id="remind" type="button">Remind pending</button>
+    </div>
+    <div id="groups"></div>
+  </section>
+
+  <section id="admin" hidden>
+    <h2>Admin</h2>
+    <div class="panel" id="pinBox">
+      <label for="pin">Admin PIN</label>
+      <input type="password" id="pin" inputmode="numeric" autocomplete="off">
+      <div class="stack"><button class="btn" id="pinGo" type="button">Unlock</button></div>
+      <p class="hint" id="pinMsg"></p>
+    </div>
+    <div class="panel" id="setupBox" hidden>
+      <div class="field">
+        <label for="matchSel">Match</label>
+        <select id="matchSel"></select>
+      </div>
+      <div id="linkBox" hidden>
+        <label for="matchLink">Link for this match</label>
+        <div class="linkrow">
+          <input type="text" id="matchLink" readonly>
+          <button class="btn" id="copyLink" type="button">Copy</button>
+        </div>
+        <button class="btn wide" id="shareLink" type="button" style="width:100%">Send this link on WhatsApp</button>
+      </div>
+      <hr class="sep">
+      <h3 class="sub" id="formTitle">Match details</h3>
+      <div class="field"><label for="fTeam">Your team name</label><input type="text" id="fTeam" maxlength="40" placeholder="e.g. Riyadh Strikers"></div>
+      <div class="field"><label for="fOpp">Opponent</label><input type="text" id="fOpp" placeholder="e.g. Riyadh Lions"></div>
+      <div class="field"><label for="fVenue">Venue</label><input type="text" id="fVenue"></div>
+      <div class="field"><label for="fDate">Date</label><input type="date" id="fDate"></div>
+      <div class="field"><label for="fTime">Time</label><input type="time" id="fTime"></div>
+      <div class="field"><label for="fNeed">Players needed</label><input type="number" id="fNeed" min="1" max="30" inputmode="numeric"></div>
+      <div class="field">
+        <label for="fRoster">Roster (one name per line)</label>
+        <textarea id="fRoster"></textarea>
+      </div>
+      <div class="stack">
+        <button class="btn primary" id="saveSetup" type="button">Save changes</button>
+        <button class="btn" id="createMatch" type="button">Create match</button>
+        <button class="btn danger" id="clearVotes" type="button">Clear all votes for this match</button>
+        <a class="btn" id="sheetLink" target="_blank" rel="noopener" hidden>Open Google Sheet</a>
+      </div>
+      <p class="hint">Each match gets its own link and its own tab in the sheet. While unlocked, each player in the squad list has a dropdown so you can set a response for them.</p>
+    </div>
+  </section>
+</main>
+
+<footer id="modeNote"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============ CONFIG ============ */
+const CONFIG = {
+  TEAM_NAME: 'My Cricket Team',   // default name, used until you set one in the Admin panel
+  ADMIN_PIN: '1234',              // used in local test mode only. With a Google Sheet, the PIN is set in Code.gs
+  APP_URL: '',                    // your hosted link (without ?m=...). Leave empty to use the current page address
+  SHEET_URL: '',                  // paste your Apps Script Web App URL here; leave empty for local test mode
+  SHEET_LINK: 'https://docs.google.com/spreadsheets/d/1HZf9ltZm_nIp4Lmf56lqjnF-xfGyKFfKjN8Mq3Pa7YY/edit' // shown as a button in Admin
+};
+
+/* ============ MATCH ID FROM LINK ============
+   Every match has its own link:  yourpage.html?m=2026-12-19-lions
+   No ?m= in the link shows the list of matches to pick from. */
+const SHEET_MODE = !!CONFIG.SHEET_URL;
+const rawId = new URLSearchParams(location.search).get('m') || '';
+const MATCH_ID = /^[A-Za-z0-9-]{1,80}$/.test(rawId) ? rawId : '';
+
+function nextSaturday(){
+  const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  return d.toISOString().slice(0,10);
+}
+function defaultState(){
+  return {
+    id:'',
+    match:{ team:'', opponent:'', venue:'', date:nextSaturday(), time:'16:00', needed:11 },
+    roster:Array.from({length:14},(_,i)=>'Player '+(i+1)),
+    votes:{}
+  };
+}
+function slug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30); }
+function makeId(m, taken){
+  const base = [m.date || '', slug(m.opponent) || 'match'].filter(Boolean).join('-');
+  const low = taken.map(t => t.toLowerCase());
+  let id = base, n = 2; while (low.includes(id.toLowerCase())) id = base + '-' + (n++);
+  return id;
+}
+function normalise(s, id){
+  const d = defaultState();
+  return {
+    id:(s && s.id) || id || '',
+    match:Object.assign({}, d.match, s && s.match),
+    roster:Array.isArray(s && s.roster) ? s.roster : d.roster,
+    votes:(s && s.votes) || {}
+  };
+}
+
+/* ============ DATA LAYER ============
+   Sheet mode talks to Code.gs:
+     GET  ?action=matches                                   -> { matches:[...], roster:[...], team }
+     GET  ?action=get&id=ID                                 -> { id, match, roster, votes }
+     POST {action:'vote',   id, name, status:'in'|'out', add}
+     POST {action:'setup',  id, match, roster, pin}
+     POST {action:'create', match, roster, pin}             -> new match (new tab)
+     POST {action:'reset',  id, pin}                        -> clears votes
+     POST {action:'auth',   pin}                            -> { ok }
+   Local test mode keeps everything in this browser's localStorage. */
+let adminPin = '';
+
+async function sheetGet(params){
+  const r = await fetch(CONFIG.SHEET_URL + '?' + new URLSearchParams(params));
+  const d = await r.json(); if (d.error) throw new Error(d.error); return d;
+}
+async function sheetPost(payload){
+  const r = await fetch(CONFIG.SHEET_URL, {
+    method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},  // avoids CORS preflight with Apps Script
+    body:JSON.stringify(payload)
+  });
+  const d = await r.json(); if (d.error) throw new Error(d.error); return d;
+}
+
+const LS_KEY = 'availabilityPoll.v3';
+function lsData(){
+  try { const d = JSON.parse(localStorage.getItem(LS_KEY)); if (d && d.matches && Object.keys(d.matches).length) return d; } catch(e){}
+  const s = defaultState(); s.match.opponent = 'Sample XI'; s.id = makeId(s.match, []);
+  const d = { matches:{ [s.id]:s }, roster:s.roster };
+  lsSave(d); return d;
+}
+function lsSave(d){ try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch(e){} }
+
+const api = SHEET_MODE ? {
+  async matches(){ const d = await sheetGet({action:'matches'}); return { matches:d.matches || [], roster:d.roster || null, team:d.team || '' }; },
+  async get(id){ return normalise(await sheetGet({action:'get', id}), id); },
+  async vote(id, name, status, add){ return normalise(await sheetPost({action:'vote', id, name, status, add}), id); },
+  async setup(id, match, roster){ return normalise(await sheetPost({action:'setup', id, match, roster, pin:adminPin}), id); },
+  async create(match, roster){ return normalise(await sheetPost({action:'create', match, roster, pin:adminPin})); },
+  async reset(id){ return normalise(await sheetPost({action:'reset', id, pin:adminPin}), id); },
+  async auth(pin){ return (await sheetPost({action:'auth', pin})).ok === true; }
+} : {
+  async matches(){
+    const d = lsData(); const list = Object.values(d.matches).map(s => Object.assign({id:s.id}, s.match));
+    return { matches:list, roster:d.roster || null, team:(list[list.length-1] || {}).team || '' };
+  },
+  async get(id){ const s = lsData().matches[id]; if (!s) throw new Error('Match not found'); return normalise(s, id); },
+  async vote(id, name, status, add){
+    const d = lsData(), s = d.matches[id]; if (!s) throw new Error('Match not found');
+    if (!s.roster.includes(name)){
+      if (!add) throw new Error('Player not found');
+      s.roster.push(name); if (d.roster && !d.roster.includes(name)) d.roster.push(name);
+    }
+    s.votes[name] = { status, ts:Date.now() }; lsSave(d); return normalise(s, id);
+  },
+  async setup(id, match, roster){
+    const d = lsData(), s = d.matches[id]; if (!s) throw new Error('Match not found');
+    s.match = match; s.roster = roster; d.roster = roster; lsSave(d); return normalise(s, id);
+  },
+  async create(match, roster){
+    const d = lsData(); const id = makeId(match, Object.keys(d.matches));
+    const s = { id, match, roster, votes:{} }; d.matches[id] = s; d.roster = roster; lsSave(d); return normalise(s, id);
+  },
+  async reset(id){ const d = lsData(), s = d.matches[id]; if (!s) throw new Error('Match not found'); s.votes = {}; lsSave(d); return normalise(s, id); },
+  async auth(pin){ return pin === CONFIG.ADMIN_PIN; }
+};
+
+/* ============ APP ============ */
+const $ = id => document.getElementById(id);
+const LABEL = { in:'Available', out:'Not available', wait:'Yet to reply' };
+const COLOR = { in:'#1E6B3C', out:'#B3261E', wait:'#A9B2B8' };
+const NEW = '__new__';
+let state = defaultState();
+let isAdmin = false, me = '', notFound = false, loadingMatches = false;
+let matchList = [], masterRoster = null, lastTeam = '';
+try {
+  me = localStorage.getItem('availabilityPoll.me') || '';
+  isAdmin = sessionStorage.getItem('availabilityPoll.admin') === '1';
+  adminPin = sessionStorage.getItem('availabilityPoll.pin') || '';
+} catch(e){}
+
+function isPicker(){ return !MATCH_ID || notFound; }
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function baseLink(){ return CONFIG.APP_URL ? CONFIG.APP_URL.split('?')[0] : location.href.split('#')[0].split('?')[0]; }
+function matchLink(id){ return baseLink() + (id ? '?m=' + encodeURIComponent(id) : ''); }
+function appLink(){ return matchLink(MATCH_ID); }
+function goMatch(id){ location.href = location.pathname + (id ? '?m=' + encodeURIComponent(id) : ''); }
+
+function teamName(){ return (state.match.team || '').trim() || CONFIG.TEAM_NAME; }
+function titleOf(m){ const o = (m.opponent || '').trim(); return ((m.team || '').trim() || CONFIG.TEAM_NAME) + (o ? ' vs ' + o : ''); }
+function matchTitle(){ return titleOf(state.match); }
+function fmtDate(d, short){
+  if (!d) return '';
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', short ? {day:'numeric', month:'short'} : {weekday:'long', day:'numeric', month:'long'});
+}
+function fmtTime(t){
+  if (!t) return '';
+  const [h,mi] = t.split(':').map(Number);
+  return new Date(2000,0,1,h,mi).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+}
+function whenParts(){ return { date:fmtDate(state.match.date), time:fmtTime(state.match.time) }; }
+function fmtWhen(){ const w = whenParts(); return [w.date, w.time].filter(Boolean).join(' at '); }
+function sortedMatches(){ return matchList.slice().sort((a,b)=> (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id)); }
+
+function statusOf(name){ const v = state.votes[name]; return v && (v.status === 'in' || v.status === 'out') ? v.status : 'wait'; }
+function groupsOf(){
+  const g = { in:[], out:[], wait:[] };
+  state.roster.forEach(n => g[statusOf(n)].push(n));
+  return g;
+}
+
+function render(){
+  const picker = isPicker(), m = state.match, g = groupsOf();
+  $('teamName').textContent = 'Match availability';
+  $('board').hidden = picker; $('secVote').hidden = picker; $('secSquad').hidden = picker; $('picker').hidden = !picker;
+  $('modeNote').textContent = SHEET_MODE ? '' : 'Test mode: matches and responses are saved in this browser only. Add your Apps Script URL in CONFIG.SHEET_URL to use the Google Sheet.';
+  const ft = $('fxTitle'), fw = $('fxWhen'); ft.replaceChildren(); fw.replaceChildren();
+
+  if (picker){
+    document.title = 'Match availability';
+    ft.append(el('span', null, notFound ? 'Match not found' : 'Choose a match'));
+    fw.append(document.createTextNode(notFound ? 'This link may be old. Pick a match below.' : 'Tap your match to vote.'));
+    renderPicker(); renderAdmin(); return;
+  }
+
+  document.title = matchTitle() + ' availability';
+  ft.append(el('span', null, teamName()));
+  if ((m.opponent || '').trim()) ft.append(el('span','vsmark','vs'), el('span', null, m.opponent.trim()));
+  const w = fmtWhen();
+  if (w) fw.append(el('strong', null, w));
+  if (m.venue) fw.append(document.createTextNode(m.venue));
+
+  const bar = $('bar'); bar.replaceChildren();
+  ['in','out','wait'].forEach(k=>{
+    const i = el('i'); i.style.flexGrow = g[k].length; i.style.flexBasis = '0'; i.style.background = COLOR[k]; bar.append(i);
+  });
+  const tally = $('tally'); tally.replaceChildren();
+  ['in','out','wait'].forEach(k=>{
+    const d = el('div'); const b = el('b', null, g[k].length); b.style.color = k === 'wait' ? '#5E6B75' : COLOR[k];
+    d.append(b, el('span', null, LABEL[k])); tally.append(d);
+  });
+  const need = +m.needed || 11, have = g.in.length;
+  $('need').textContent = have >= need
+    ? `Squad is full: ${have} available for ${need} places.`
+    : `${have} of ${need} players confirmed. ${need - have} more needed.`;
+
+  const sel = $('me'); sel.replaceChildren();
+  const ph = el('option', null, 'Choose your name'); ph.value = ''; sel.append(ph);
+  state.roster.forEach(n=>{ const o = el('option', null, n); o.value = n; sel.append(o); });
+  const add = el('option', null, "My name isn't in the list"); add.value = NEW; sel.append(add);
+  if (me !== NEW && !state.roster.includes(me)) me = '';
+  sel.value = me;
+  renderMine();
+
+  const root = $('groups'); root.replaceChildren();
+  ['in','out','wait'].forEach(k=>{
+    const box = el('div','group');
+    const h = el('h3'); const dot = el('span','dot'); dot.style.background = COLOR[k];
+    h.append(dot, document.createTextNode(`${LABEL[k]} (${g[k].length})`)); box.append(h);
+    if (!g[k].length) box.append(el('p','empty','No one yet.'));
+    g[k].forEach(n=>{
+      const row = el('div','row' + (n === me ? ' me' : ''));
+      row.append(el('span','nm', n));
+      if (isAdmin){
+        const s = el('select'); s.setAttribute('aria-label','Set response for '+n);
+        [['wait','Yet to reply'],['in','Available'],['out','Not available']].forEach(([val,txt])=>{
+          const o = el('option', null, txt); o.value = val; s.append(o);
+        });
+        s.value = k;
+        s.addEventListener('change', ()=>{
+          if (s.value === 'wait'){ s.value = k; return toast('Pick Available or Not available.'); }
+          castVote(n, s.value, false);
+        });
+        row.append(s);
+      }
+      box.append(row);
+    });
+    root.append(box);
+  });
+  renderAdmin();
+}
+
+function renderPicker(){
+  const list = $('matchList'); list.replaceChildren();
+  const ms = sortedMatches();
+  if (!ms.length){ list.append(el('p','empty', loadingMatches ? 'Loading matches...' : 'No matches yet. The admin can create one.')); return; }
+  ms.forEach(mm=>{
+    const a = el('a','mcard'); a.href = '?m=' + encodeURIComponent(mm.id);
+    a.append(el('b', null, titleOf(mm)), el('span', null, [fmtDate(mm.date), fmtTime(mm.time), mm.venue].filter(Boolean).join(', ')));
+    list.append(a);
+  });
+}
+
+function renderAdmin(){
+  $('adminToggle').textContent = isAdmin ? 'Admin (unlocked)' : 'Admin';
+  $('pinBox').hidden = isAdmin; $('setupBox').hidden = !isAdmin;
+  if (!isAdmin) return;
+  const inMatch = !isPicker();
+  const sel = $('matchSel'); sel.replaceChildren();
+  const ph = el('option', null, inMatch ? 'Switch to another match' : 'Choose a match'); ph.value = ''; sel.append(ph);
+  sortedMatches().forEach(mm=>{
+    const o = el('option', null, titleOf(mm) + (mm.date ? ' (' + fmtDate(mm.date, true) + ')' : '')); o.value = mm.id; sel.append(o);
+  });
+  sel.value = inMatch ? MATCH_ID : '';
+  $('linkBox').hidden = !inMatch;
+  if (inMatch) $('matchLink').value = matchLink(MATCH_ID);
+  $('saveSetup').hidden = !inMatch; $('clearVotes').hidden = !inMatch;
+  $('createMatch').textContent = inMatch ? 'Create a new match from these details' : 'Create match';
+  $('formTitle').textContent = inMatch ? 'Match details' : 'New match';
+  const sl = $('sheetLink'); sl.hidden = !CONFIG.SHEET_LINK; if (CONFIG.SHEET_LINK) sl.href = CONFIG.SHEET_LINK;
+}
+
+function cleanName(s){ return s.replace(/\s+/g,' ').trim().slice(0,30); }
+function currentName(){
+  if (me === NEW){
+    const typed = cleanName($('newName').value);
+    if (!typed) return '';
+    return state.roster.find(n => n.toLowerCase() === typed.toLowerCase()) || typed;
+  }
+  return me;
+}
+function renderMine(){
+  const isNew = me === NEW;
+  $('newNameBox').hidden = !isNew;
+  const name = currentName();
+  const s = name && state.votes[name] ? statusOf(name) : '';
+  document.querySelectorAll('.choice').forEach(b=>{
+    b.setAttribute('aria-pressed', String(s === b.dataset.s));
+    b.disabled = !name;
+  });
+  $('myHint').textContent = !me ? 'Pick your name, then tap your response.'
+    : isNew && !name ? 'Type your name, then tap your response.'
+    : s && s !== 'wait' ? `Saved: ${LABEL[s]}. You can change it any time before the match.`
+    : 'You have not replied yet.';
+}
+
+async function castVote(name, status, add){
+  try {
+    state = await api.vote(MATCH_ID, name, status, add);
+    if (add){ me = name; try { localStorage.setItem('availabilityPoll.me', me); } catch(_){} $('newName').value = ''; }
+    render(); toast('Saved: ' + name + ', ' + LABEL[status]);
+  } catch(e){ toast(e.message && e.message !== 'Failed to fetch' ? e.message : 'Could not save. Check your connection and try again.'); }
+}
+async function loadMatches(){
+  try { const d = await api.matches(); matchList = d.matches; masterRoster = d.roster; lastTeam = d.team; } catch(e){}
+}
+
+/* ============ IMAGE EXPORT (1080 px wide, phone-portrait) ============ */
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function fit(ctx, text, weight, family, size, maxW){
+  let s = size; ctx.font = `${weight} ${s}px ${family}`;
+  while (ctx.measureText(text).width > maxW && s > 18){ s -= 2; ctx.font = `${weight} ${s}px ${family}`; }
+  return text;
+}
+const IMG = { in:'#1E6B3C', out:'#B3261E', wait:'#8C979E' };
+function drawIcon(x, kind, cx, cy, r){
+  x.fillStyle = IMG[kind]; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI*2); x.fill();
+  x.strokeStyle = '#FFFFFF'; x.lineWidth = Math.max(3, r*0.18); x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath();
+  if (kind === 'in'){ x.moveTo(cx-r*.38, cy+r*.02); x.lineTo(cx-r*.1, cy+r*.3); x.lineTo(cx+r*.4, cy-r*.28); x.stroke(); }
+  else if (kind === 'out'){ const d = r*.32; x.moveTo(cx-d, cy-d); x.lineTo(cx+d, cy+d); x.moveTo(cx+d, cy-d); x.lineTo(cx-d, cy+d); x.stroke(); }
+  else {
+    x.lineWidth = Math.max(3, r*0.13);
+    x.arc(cx, cy, r*.52, 0, Math.PI*2); x.stroke();
+    x.beginPath(); x.moveTo(cx, cy-r*.3); x.lineTo(cx, cy); x.lineTo(cx+r*.22, cy+r*.14); x.stroke();
+  }
+}
+function drawCalendar(x, cx, cy){
+  x.strokeStyle = '#B9C8D3'; x.lineWidth = 4; x.lineCap = 'round';
+  rr(x, cx-18, cy-14, 36, 34, 7); x.stroke();
+  x.beginPath(); x.moveTo(cx-18, cy-3); x.lineTo(cx+18, cy-3);
+  x.moveTo(cx-8, cy-20); x.lineTo(cx-8, cy-9); x.moveTo(cx+8, cy-20); x.lineTo(cx+8, cy-9); x.stroke();
+}
+function drawPin(x, cx, cy){
+  x.fillStyle = '#B9C8D3'; x.beginPath(); x.moveTo(cx, cy+22);
+  x.bezierCurveTo(cx-24, cy-2, cx-17, cy-22, cx, cy-22); x.bezierCurveTo(cx+17, cy-22, cx+24, cy-2, cx, cy+22); x.fill();
+  x.fillStyle = '#16212B'; x.beginPath(); x.arc(cx, cy-6, 7, 0, Math.PI*2); x.fill();
+}
+async function buildImage(){
+  try { await Promise.all([document.fonts.load('900 60px Archivo'), document.fonts.load('600 32px Figtree')]); } catch(e){}
+  const DISP = "Archivo, 'Arial Narrow', Arial, sans-serif", BODY = "Figtree, system-ui, sans-serif";
+  const g = groupsOf(), m = state.match, W = 1080, P = 64;
+  const order = ['in','out','wait'].filter(k => k === 'in' || g[k].length);
+  const ROW = 84, HEAD = 104, COUNTS = 400, FOOT = 250, GAP = 28;
+  const c = document.createElement('canvas'); c.width = W; c.height = 100;
+  const x = c.getContext('2d');
+  const t1 = teamName(), t2 = (m.opponent || '').trim();
+
+  // title: one line if it fits, otherwise two lines
+  let size = 100, stacked = false, w1 = 0, wv = 0, w2 = 0;
+  if (t2){
+    for (; size >= 56; size -= 4){
+      x.font = `900 ${size}px ${DISP}`; w1 = x.measureText(t1).width; w2 = x.measureText(t2).width;
+      x.font = `800 ${Math.round(size*0.4)}px ${DISP}`; wv = x.measureText('vs').width;
+      if (w1 + w2 + wv + 2*GAP <= W - 2*P) break;
+    }
+    if (size < 56) stacked = true;
+  }
+  const TOP = stacked ? 520 : 430;
+  let H = TOP + COUNTS + order.reduce((a,k)=> a + HEAD + Math.max(1, g[k].length) * ROW + 28, 0) + FOOT;
+  H = Math.max(H, 1920);
+  c.height = H;
+  x.fillStyle = '#F6F7F4'; x.fillRect(0,0,W,H);
+
+  // header with a faint ball-and-seam motif
+  x.fillStyle = '#16212B'; x.fillRect(0,0,W,TOP);
+  x.save(); x.beginPath(); x.rect(0,0,W,TOP); x.clip();
+  x.fillStyle = 'rgba(255,255,255,0.05)'; x.beginPath(); x.arc(W-40, 60, 230, 0, Math.PI*2); x.fill();
+  x.save(); x.beginPath(); x.arc(W-40, 60, 230, 0, Math.PI*2); x.clip();
+  x.strokeStyle = 'rgba(255,255,255,0.09)'; x.lineWidth = 7; x.setLineDash([22,16]);
+  x.beginPath(); x.arc(W-40-420, 60, 400, -0.5, 0.5); x.stroke();
+  x.beginPath(); x.arc(W-40-455, 60, 400, -0.5, 0.5); x.stroke();
+  x.setLineDash([]); x.restore(); x.restore();
+  x.fillStyle = '#1E6B3C'; x.fillRect(0, TOP-8, W, 8);
+
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#B9C8D3'; x.font = `700 36px ${DISP}`; x.fillText('Match availability', P, 110);
+  let ty;
+  if (!t2){
+    x.fillStyle = '#FFFFFF'; fit(x, t1, 900, DISP, 108, W-2*P); x.fillText(t1, P, 250); ty = 250;
+  } else if (!stacked){
+    let tx = P; ty = 250;
+    x.fillStyle = '#FFFFFF'; x.font = `900 ${size}px ${DISP}`; x.fillText(t1, tx, ty); tx += w1 + GAP;
+    x.fillStyle = '#8FD6A8'; x.font = `800 ${Math.round(size*0.4)}px ${DISP}`; x.fillText('vs', tx, ty); tx += wv + GAP;
+    x.fillStyle = '#FFFFFF'; x.font = `900 ${size}px ${DISP}`; x.fillText(t2, tx, ty);
+  } else {
+    x.fillStyle = '#FFFFFF'; fit(x, t1, 900, DISP, 84, W-2*P); x.fillText(t1, P, 215);
+    x.fillStyle = '#8FD6A8'; x.font = `800 40px ${DISP}`; x.fillText('vs', P, 295);
+    const vw = x.measureText('vs').width + 24;
+    x.fillStyle = '#FFFFFF'; fit(x, t2, 900, DISP, 84, W-2*P-vw); x.fillText(t2, P + vw, 300);
+    ty = 300;
+  }
+  const wp = whenParts(), wy = ty + 76;
+  const whenText = [wp.date, wp.time].filter(Boolean).join(' at ');
+  if (whenText){ drawCalendar(x, P+20, wy-14); x.fillStyle = '#FFFFFF'; x.font = `600 42px ${BODY}`; x.fillText(whenText, P+64, wy); }
+  if (m.venue){ drawPin(x, P+20, wy+54-14); x.fillStyle = '#B9C8D3'; fit(x, m.venue, 500, BODY, 38, W-2*P-64); x.fillText(m.venue, P+64, wy+54); }
+
+  // scoreboard tiles
+  const TG = 20, tw = (W - 2*P - 2*TG) / 3, tY = TOP + 40, th = 210;
+  ['in','out','wait'].forEach((k,i)=>{
+    const tx = P + i*(tw+TG);
+    x.fillStyle = '#FFFFFF'; rr(x, tx, tY, tw, th, 22); x.fill();
+    x.strokeStyle = '#DCE1DC'; x.lineWidth = 2; x.stroke();
+    drawIcon(x, k, tx+54, tY+50, 26);
+    x.fillStyle = k === 'wait' ? '#5E6B75' : IMG[k]; x.font = `900 92px ${DISP}`; x.fillText(String(g[k].length), tx+28, tY+158);
+    x.fillStyle = '#5E6B75'; x.font = `500 30px ${BODY}`; x.fillText(LABEL[k], tx+28, tY+th-18);
+  });
+  // progress bar and confirmed text
+  const total = state.roster.length || 1, need = +m.needed || 11, have = g.in.length;
+  const by = tY + th + 34, bw = W - 2*P;
+  x.save(); rr(x, P, by, bw, 20, 10); x.clip();
+  x.fillStyle = '#ECEFEC'; x.fillRect(P, by, bw, 20);
+  let cur = P;
+  ['in','out','wait'].forEach(k=>{
+    const w = bw * g[k].length / total; if (!w) return;
+    x.fillStyle = IMG[k]; x.fillRect(cur, by, Math.max(w-3,1), 20); cur += w;
+  });
+  x.restore();
+  x.fillStyle = '#16212B'; x.font = `700 34px ${BODY}`;
+  x.fillText(have >= need ? `Squad full: ${have} available for ${need} places` : `${have} of ${need} players confirmed`, P, by + 72);
+
+  // groups
+  let y = TOP + COUNTS;
+  const ROWBG = { in:['#F0F8F3','#CFE6D8'], out:['#FDF3F2','#F0CFCB'], wait:['#FFFFFF','#DCE1DC'] };
+  order.forEach(k=>{
+    drawIcon(x, k, P+26, y+38, 26);
+    x.fillStyle = '#16212B'; x.font = `800 44px ${DISP}`; x.fillText(`${LABEL[k]} (${g[k].length})`, P+70, y+54);
+    y += HEAD;
+    if (!g[k].length){ x.fillStyle = '#5E6B75'; x.font = `500 34px ${BODY}`; x.fillText('No one yet.', P, y+44); y += ROW; }
+    g[k].forEach((n,i)=>{
+      const rh = ROW - 12;
+      x.fillStyle = ROWBG[k][0]; rr(x, P, y, W-2*P, rh, 18); x.fill();
+      x.strokeStyle = ROWBG[k][1]; x.lineWidth = 2; x.stroke();
+      drawIcon(x, k, P+44, y+rh/2, 22);
+      x.fillStyle = k === 'in' ? '#16212B' : '#5E6B75'; fit(x, n, 600, BODY, 38, W-2*P-200);
+      x.fillText(n, P+86, y+rh/2+13);
+      if (k === 'in'){ x.fillStyle = '#7C8993'; x.font = `600 30px ${BODY}`; x.textAlign = 'right'; x.fillText('#' + (i+1), W-P-28, y+rh/2+11); x.textAlign = 'left'; }
+      y += ROW;
+    });
+    y += 28;
+  });
+
+  // footer with app link
+  const fy = H - FOOT + 20, fh = 160;
+  x.fillStyle = '#16212B'; rr(x, P, fy, W-2*P, fh, 28); x.fill();
+  x.fillStyle = '#1E6B3C'; rr(x, P, fy, 14, fh, 7); x.fill();
+  x.fillStyle = '#B9C8D3'; x.font = `600 32px ${BODY}`; x.fillText('Vote or change your response', P+48, fy+62);
+  x.fillStyle = '#FFFFFF';
+  const shown = appLink().replace(/^https?:\/\//,'').replace(/\/$/,'');
+  fit(x, shown, 700, BODY, 40, W-2*P-96); x.fillText(shown, P+48, fy+120);
+  x.fillStyle = '#7C8993'; x.font = `500 28px ${BODY}`; x.textAlign = 'center';
+  x.fillText('Updated ' + new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}), W/2, H-24);
+  x.textAlign = 'left';
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+function shareText(){
+  const g = groupsOf();
+  return `${matchTitle()}: ${g.in.length} available, ${g.wait.length} yet to reply.\nVote or change your response: ${appLink()}`;
+}
+function fileName(){
+  return `squad-${MATCH_ID || state.match.date || 'list'}.png`;
+}
+const wa = text => {
+  const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+  const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
+};
+function saveBlob(blob){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName();
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+async function downloadImage(){
+  try { saveBlob(await buildImage()); toast('Image saved to your phone'); }
+  catch(e){ toast('Could not create the image.'); }
+}
+async function shareImage(){
+  let blob;
+  try { blob = await buildImage(); } catch(e){ return toast('Could not create the image.'); }
+  const file = new File([blob], fileName(), { type:'image/png' });
+  const text = shareText();
+  if (navigator.canShare && navigator.canShare({ files:[file] })){
+    try { await navigator.share({ files:[file], text }); return; }
+    catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  saveBlob(blob);
+  toast('Image saved. Attach it in the WhatsApp chat.');
+  setTimeout(()=> wa(text), 900);
+}
+
+
+/* ============ EVENTS ============ */
+$('me').addEventListener('change', e=>{
+  me = e.target.value;
+  if (me !== NEW){ try { localStorage.setItem('availabilityPoll.me', me); } catch(_){} }
+  render();
+  if (me === NEW) $('newName').focus();
+});
+$('newName').addEventListener('input', renderMine);
+document.querySelectorAll('.choice').forEach(b=> b.addEventListener('click', ()=>{
+  const name = currentName(); if (!name) return;
+  castVote(name, b.dataset.s, !state.roster.includes(name));
+}));
+$('shareImg').addEventListener('click', shareImage);
+$('dlImg').addEventListener('click', downloadImage);
+$('remind').addEventListener('click', ()=>{
+  const g = groupsOf();
+  if (!g.wait.length) return toast('Everyone has replied.');
+  wa(`*Availability check ${matchTitle()}*\n${fmtWhen()}\n\nStill waiting on:\n` + g.wait.map(n=>'- ' + n).join('\n') + `\n\nPlease vote here: ${appLink()}`);
+});
+
+/* ---- admin ---- */
+$('adminToggle').addEventListener('click', async ()=>{
+  const s = $('admin'); s.hidden = !s.hidden;
+  if (!s.hidden){
+    if (isAdmin && !matchList.length) await loadMatches();
+    fillSetup(); render(); s.scrollIntoView({behavior:'smooth'});
+  }
+});
+$('pinGo').addEventListener('click', async ()=>{
+  const pin = $('pin').value;
+  try {
+    if (!(await api.auth(pin))){ $('pinMsg').textContent = 'Wrong PIN. Try again.'; return; }
+  } catch(e){ $('pinMsg').textContent = 'Could not check the PIN. Check your connection.'; return; }
+  isAdmin = true; adminPin = pin;
+  try { sessionStorage.setItem('availabilityPoll.admin','1'); sessionStorage.setItem('availabilityPoll.pin', pin); } catch(_){}
+  $('pin').value = ''; $('pinMsg').textContent = '';
+  await loadMatches(); fillSetup(); render();
+});
+$('pin').addEventListener('keydown', e=>{ if (e.key === 'Enter') $('pinGo').click(); });
+$('matchSel').addEventListener('change', e=>{ if (e.target.value) goMatch(e.target.value); });
+$('copyLink').addEventListener('click', async ()=>{
+  try { await navigator.clipboard.writeText(matchLink(MATCH_ID)); toast('Match link copied'); }
+  catch(e){ $('matchLink').select(); toast('Press and hold the link to copy it'); }
+});
+$('shareLink').addEventListener('click', ()=>{
+  wa(`*${matchTitle()}*\n${fmtWhen()}${state.match.venue ? '\n' + state.match.venue : ''}\n\nPlease vote your availability here:\n${matchLink(MATCH_ID)}`);
+});
+
+function fillSetup(){
+  const inMatch = !isPicker();
+  const m = inMatch ? state.match : { team:lastTeam || '', opponent:'', venue:'', date:nextSaturday(), time:'16:00', needed:11 };
+  const roster = inMatch ? state.roster : (masterRoster && masterRoster.length ? masterRoster : defaultState().roster);
+  $('fTeam').value = m.team || ''; $('fOpp').value = m.opponent || ''; $('fVenue').value = m.venue || '';
+  $('fDate').value = m.date || ''; $('fTime').value = m.time || '';
+  $('fNeed').value = m.needed || 11; $('fRoster').value = roster.join('\n');
+}
+function readSetup(){
+  const roster = [...new Set($('fRoster').value.split('\n').map(cleanName).filter(Boolean))];
+  return {
+    match:{ team:$('fTeam').value.trim(), opponent:$('fOpp').value.trim(), venue:$('fVenue').value.trim(), date:$('fDate').value, time:$('fTime').value, needed:+$('fNeed').value || 11 },
+    roster
+  };
+}
+function adminError(e){
+  toast(e.message && e.message !== 'Failed to fetch' ? e.message : 'Could not save. Check your connection and try again.');
+}
+$('saveSetup').addEventListener('click', async ()=>{
+  const s = readSetup();
+  if (!s.roster.length) return toast('Add at least one player to the roster.');
+  try { state = await api.setup(MATCH_ID, s.match, s.roster); await loadMatches(); render(); toast('Changes saved'); }
+  catch(e){ adminError(e); }
+});
+$('createMatch').addEventListener('click', async ()=>{
+  const s = readSetup();
+  if (!s.match.date) return toast('Pick a date for the match.');
+  if (!s.roster.length) return toast('Add at least one player to the roster.');
+  try { const created = await api.create(s.match, s.roster); goMatch(created.id); }
+  catch(e){ adminError(e); }
+});
+let confirmTimer;
+$('clearVotes').addEventListener('click', async e=>{
+  const b = e.currentTarget, idle = 'Clear all votes for this match';
+  if (b.dataset.armed){
+    clearTimeout(confirmTimer); delete b.dataset.armed; b.textContent = idle;
+    try { state = await api.reset(MATCH_ID); render(); toast('All votes cleared'); } catch(err){ adminError(err); }
+    return;
+  }
+  b.dataset.armed = '1'; b.textContent = 'Tap again to confirm';
+  confirmTimer = setTimeout(()=>{ delete b.dataset.armed; b.textContent = idle; }, 4000);
+});
+
+/* ============ BOOT ============ */
+(async function init(){
+  if (MATCH_ID){
+    try { state = await api.get(MATCH_ID); }
+    catch(e){
+      state = defaultState(); state.id = MATCH_ID;
+      if (/not found/i.test(e.message || '')) notFound = true; else toast('Could not load the poll. Check your connection.');
+    }
+  }
+  if (isPicker() || isAdmin){ loadingMatches = true; render(); await loadMatches(); loadingMatches = false; }
+  render();
+  if (SHEET_MODE && !isPicker()) setInterval(async ()=>{
+    if (document.hidden) return;
+    try { state = await api.get(MATCH_ID); render(); } catch(e){}
+  }, 30000);
+})();
+</script>
+</body>
+</html>
